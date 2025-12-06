@@ -1,0 +1,227 @@
+<!--
+  File: index.html
+  Neon variation: "Happy Birthday, LUCIA" single-file HTML
+  How to open: save this file as `index.html` and double-click to open in a modern browser (Chrome/Edge/Firefox/Safari).
+  Note: Voice playback uses the browser SpeechSynthesis API. If your browser has no voices configured, playback may fall back or be silent.
+  This file is self-contained: inline CSS, JS and SVG (no external assets).
+-->
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Happy Birthday, LUCIA — Neon</title>
+  <style>
+    /* Reset & base */
+    :root{
+      --bg:#03040a; /* deep charcoal */
+      --neon1: #9b59ff; /* purple */
+      --neon2: #00e5ff; /* cyan */
+      --neon3: #ff4db6; /* magenta */
+      --accent: #ffd56b;
+      --glass: rgba(255,255,255,0.04);
+      --text:#e9f0ff;
+      --card-bg: rgba(255,255,255,0.02);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial; background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased}
+
+    /* Full-bleed animated neon background */
+    .stage{position:fixed;inset:0;overflow:hidden}
+    .gradient{position:absolute;inset:-20% auto auto -20%;width:140%;height:140%;background:radial-gradient(circle at 20% 30%, rgba(155,89,255,0.12), transparent 8%), radial-gradient(circle at 80% 70%, rgba(0,229,255,0.12), transparent 10%), radial-gradient(circle at 60% 20%, rgba(255,77,182,0.06), transparent 12%);filter:blur(40px);animation:shift 12s linear infinite}
+    @keyframes shift{0%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-6%) rotate(2deg)}100%{transform:translateY(0) rotate(0deg)}}
+
+    /* Moving light streaks (canvas will paint extra) */
+    .streaks{position:absolute;inset:0;pointer-events:none}
+
+    /* page content */
+    .wrap{position:relative;z-index:10;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:28px}
+    .card{width:100%;max-width:1100px;border-radius:18px;padding:28px;display:grid;grid-template-columns:1fr 420px;gap:24px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));box-shadow:0 10px 40px rgba(0,0,0,0.6);backdrop-filter:blur(6px)}
+    @media (max-width:920px){.card{grid-template-columns:1fr;padding:20px}}
+
+    /* Neon headline */
+    .title{font-size:48px;margin:0 0 8px 0;line-height:1.02;font-weight:800;letter-spacing:1px}
+    .title .neon{
+      color:var(--neon1);
+      text-shadow:
+        0 0 2px rgba(155,89,255,0.9),
+        0 0 8px rgba(155,89,255,0.6),
+        0 0 20px rgba(155,89,255,0.25),
+        0 12px 30px rgba(0,0,0,0.6);
+      display:inline-block;padding:4px 8px;border-radius:6px
+    }
+    /* subtle flicker */
+    .flicker{animation:flicker 3.6s linear infinite}
+    @keyframes flicker{0%{opacity:1}5%{opacity:0.85}7%{opacity:1}20%{opacity:0.98}30%{opacity:0.92}100%{opacity:1}}
+
+    .sub{color:rgba(233,240,255,0.7);margin-bottom:18px}
+
+    /* message card */
+    .message{background:linear-gradient(180deg, rgba(255,255,255,0.025), rgba(255,255,255,0.018));padding:16px;border-radius:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.02)}
+    .message p{margin:12px 0;line-height:1.6;color:rgba(233,240,255,0.92);font-size:15px}
+
+    /* controls */
+    .controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+    button{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--text);padding:10px 14px;border-radius:999px;font-weight:700;cursor:pointer;backdrop-filter:blur(2px)}
+    .btn-neon{position:relative;padding:10px 18px;border:2px solid transparent;background:linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));}
+    .btn-neon:before{content:'';position:absolute;inset:-2px;background:linear-gradient(90deg,var(--neon1),var(--neon2),var(--neon3));filter:blur(10px);opacity:.7;border-radius:999px;z-index:-1}
+    button:focus{outline:3px solid rgba(0,229,255,0.12)}
+
+    /* right visual area */
+    .visual{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+    .neon-svg{width:320px;max-width:100%;height:auto;filter:drop-shadow(0 8px 30px rgba(155,89,255,0.12))}
+    .note{font-size:13px;color:rgba(233,240,255,0.6);text-align:center}
+
+    /* neon intensity toggle */
+    .toggle{display:flex;gap:8px;align-items:center}
+    .pill{padding:6px 10px;border-radius:999px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.03)}
+
+    footer{margin-top:12px;font-size:13px;color:rgba(233,240,255,0.55)}
+
+    /* confetti canvas over card */
+    .confetti-canvas{position:absolute;pointer-events:none;inset:0;z-index:15}
+
+  </style>
+</head>
+<body>
+  <div class="stage" aria-hidden="true">
+    <div class="gradient"></div>
+    <canvas id="streaks" class="streaks"></canvas>
+  </div>
+
+  <div class="wrap">
+    <div class="card" role="main" aria-labelledby="pageTitle">
+      <canvas id="confetti" class="confetti-canvas"></canvas>
+
+      <div>
+        <h1 id="pageTitle" class="title flicker"><span class="neon">Happy Birthday,</span> LUCIA 🎉</h1>
+        <div class="sub">A special message just for you.</div>
+
+        <div class="message" id="message">
+          <!-- The message content (English only) -->
+          <p>Happy birthday, my love. I wish you all the best in your future and that you achieve your dreams. Honestly, I wanted to give you a better gift than this, but you didn’t let me. And I want to tell you that you were a good friend, even though you never trusted me, and I never even knew why, since I never did anything bad to you or hurt you.</p>
+
+          <p>I want you to know that you are the only girl who entered my heart, and even more when I saw your picture — my admiration for you grew, and one-sided love was born. This is the first time I have ever felt something for a girl. But there are obstacles between us, like the distance. When I used to play Fortnite with you, I felt like I wanted to play with you every day, but there was nothing I could do.</p>
+
+          <p>Please know that this message was not written by my hand, but by my heart. I don’t know if you will even read this, because lately you’ve been ignoring me. I don’t know why — maybe you met new friends, or maybe you started to dislike me. But it’s okay.</p>
+
+          <p>My last request is that I want to see you one last time and keep your voice in my memory, and I promise you that you won’t see me again. And if you don’t accept, that’s also fine. But I want you to know that I will never forget you.</p>
+        </div>
+
+        <div class="controls" role="toolbar" aria-label="Player controls">
+          <button id="play" class="btn-neon" aria-label="Play message">Play message</button>
+          <button id="stop" aria-label="Stop message">Stop</button>
+          <button id="download" aria-label="Download message">Download .txt</button>
+
+          <div class="toggle" style="margin-left:8px">
+            <div class="pill" aria-hidden="true">Neon intensity</div>
+            <div class="pill" role="radiogroup" aria-label="Neon intensity options">
+              <button id="low" class="pill-btn" aria-pressed="false">Low</button>
+              <button id="high" class="pill-btn" aria-pressed="true">High</button>
+            </div>
+          </div>
+        </div>
+        <footer>Keyboard: Tab to focus controls. Play reads the message + shows confetti & glow.</footer>
+      </div>
+
+      <aside class="visual" aria-hidden="false">
+        <!-- Neon SVG cake / balloons -->
+        <svg class="neon-svg" viewBox="0 0 260 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Neon birthday cake">
+          <defs>
+            <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur stdDeviation="6" result="blur" />
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </feMerge>
+          </defs>
+          <rect x="30" y="120" width="200" height="60" rx="10" fill="none" stroke="url(#grad1)" stroke-width="3" />
+          <rect x="40" y="92" width="180" height="40" rx="8" fill="none" stroke="url(#grad2)" stroke-width="3" />
+          <g transform="translate(0,0)">
+            <g>
+              <circle cx="80" cy="80" r="6" fill="var(--neon1)"/>
+              <circle cx="120" cy="70" r="6" fill="var(--neon2)"/>
+              <circle cx="160" cy="74" r="6" fill="var(--neon3)"/>
+            </g>
+          </g>
+          <defs>
+            <linearGradient id="grad1" x1="0" x2="1">
+              <stop offset="0" stop-color="#ff4db6"/>
+              <stop offset="1" stop-color="#00e5ff"/>
+            </linearGradient>
+            <linearGradient id="grad2" x1="0" x2="1">
+              <stop offset="0" stop-color="#9b59ff"/>
+              <stop offset="1" stop-color="#ffd56b"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <div class="note">Tap "Play" to celebrate — confetti & neon glow included.</div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    /* =====================
+       Background streaks (canvas) + confetti and particle systems
+       =====================*/
+    (function(){
+      // streaks canvas (moving diagonal light lines)
+      const streaks = document.getElementById('streaks');
+      const ctx = streaks.getContext('2d');
+      let W, H, lines = [];
+      function resize(){W = streaks.width = window.innerWidth; H = streaks.height = window.innerHeight; lines = []; for(let i=0;i<12;i++){lines.push({x:Math.random()*W*1.5 - W*0.25, y:Math.random()*H, w:Math.random()*160+80, speed:Math.random()*0.6+0.2, a:Math.random()*0.5+0.1})}};
+      function draw(){ctx.clearRect(0,0,W,H); for(const l of lines){const grd = ctx.createLinearGradient(l.x, l.y, l.x + l.w, l.y + l.w*0.2); grd.addColorStop(0, 'rgba(155,89,255,'+l.a+')'); grd.addColorStop(0.5,'rgba(0,229,255,'+(l.a*0.6)+')'); grd.addColorStop(1,'rgba(255,77,182,'+(l.a*0.4)+')'); ctx.fillStyle = grd; ctx.beginPath(); ctx.moveTo(l.x, l.y); ctx.lineTo(l.x + l.w, l.y - 20); ctx.lineTo(l.x + l.w + 30, l.y + 10); ctx.lineTo(l.x + 30, l.y + 30); ctx.closePath(); ctx.fill(); l.x -= l.speed; if(l.x + l.w < -200) l.x = W + Math.random()*200; }}
+      function loop(){draw(); requestAnimationFrame(loop)}
+      window.addEventListener('resize', resize);
+      resize(); loop();
+
+      // confetti simple particles overlay
+      const confCanvas = document.getElementById('confetti');
+      const cc = confCanvas.getContext('2d');
+      function resizeConf(){confCanvas.width = confCanvas.clientWidth = document.querySelector('.card').clientWidth; confCanvas.height = confCanvas.clientHeight = document.querySelector('.card').clientHeight}
+      window.addEventListener('resize', resizeConf); resizeConf();
+      let confetti = [];
+      function spawnConfetti(n){const card = document.querySelector('.card'); const rect = card.getBoundingClientRect(); for(let i=0;i<n;i++){confetti.push({x:rect.left + Math.random()*rect.width, y:rect.top + 10 + Math.random()*40, vx:(Math.random()-0.5)*6, vy:Math.random()*6+2, r:Math.random()*7+4, c:['#ff4db6','#00e5ff','#9b59ff','#ffd56b'][Math.floor(Math.random()*4)], life:Math.random()*90+60})}}
+      function updateConf(){cc.clearRect(0,0,confCanvas.width,confCanvas.height); for(let i=confetti.length-1;i>=0;i--){const p = confetti[i]; p.x += p.vx; p.y += p.vy; p.vy += 0.15; p.life--; cc.save(); cc.beginPath(); cc.fillStyle = p.c; cc.ellipse(p.x - document.querySelector('.card').getBoundingClientRect().left, p.y - document.querySelector('.card').getBoundingClientRect().top, p.r, p.r*0.7, 0, 0, Math.PI*2); cc.fill(); cc.restore(); if(p.life<=0 || p.y > window.innerHeight + 100) confetti.splice(i,1)} requestAnimationFrame(updateConf)}
+      updateConf();
+
+      // expose
+      window.neonSpawnConfetti = spawnConfetti;
+    })();
+
+    /* =====================
+       Speech synthesis & controls
+       =====================*/
+    (function(){
+      const play = document.getElementById('play');
+      const stop = document.getElementById('stop');
+      const download = document.getElementById('download');
+      const low = document.getElementById('low');
+      const high = document.getElementById('high');
+      const message = document.getElementById('message').innerText.trim();
+      let utter;
+
+      function speak(text){ if(!('speechSynthesis' in window)){alert('SpeechSynthesis not supported in your browser.'); return;} window.speechSynthesis.cancel(); utter = new SpeechSynthesisUtterance(text); utter.lang='en-US'; const voices = window.speechSynthesis.getVoices(); const v = voices.find(x=>/en(-|_)?US/i.test(x.lang)) || voices.find(x=>/en/i.test(x.lang)); if(v) utter.voice = v; utter.rate = 1; utter.pitch = 1; utter.onend = ()=>{document.querySelector('.card').style.boxShadow='0 10px 40px rgba(0,0,0,0.6)'}; document.querySelector('.card').style.boxShadow='0 10px 80px rgba(155,89,255,0.18)'; window.speechSynthesis.speak(utter);}
+
+      play.addEventListener('click', ()=>{speak(message); window.neonSpawnConfetti(90); glowPulse(true)});
+      stop.addEventListener('click', ()=>{if(window.speechSynthesis) window.speechSynthesis.cancel(); glowPulse(false)});
+      download.addEventListener('click', ()=>{const blob = new Blob([message],{type:'text/plain;charset=utf-8'}); const url = URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='happy-birthday-lucia.txt'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);});
+
+      // neon intensity toggle
+      function setIntensity(level){const root = document.documentElement; if(level==='low'){root.style.setProperty('--neon1','#6f4bd6'); root.style.setProperty('--neon2','#33c9d9'); document.querySelectorAll('.neon-svg').forEach(s=>s.style.filter='drop-shadow(0 6px 20px rgba(0,0,0,0.08))'); document.querySelectorAll('.title .neon').forEach(n=>n.style.textShadow='0 0 2px rgba(111,75,214,0.9),0 0 6px rgba(51,201,217,0.45)');} else {root.style.setProperty('--neon1','#9b59ff'); root.style.setProperty('--neon2','#00e5ff'); document.querySelectorAll('.neon-svg').forEach(s=>s.style.filter='drop-shadow(0 12px 34px rgba(155,89,255,0.12))'); document.querySelectorAll('.title .neon').forEach(n=>n.style.textShadow='0 0 2px rgba(155,89,255,0.95),0 0 8px rgba(155,89,255,0.65),0 0 20px rgba(0,229,255,0.15)');}}
+      low.addEventListener('click', ()=>{setIntensity('low'); low.setAttribute('aria-pressed','true'); high.setAttribute('aria-pressed','false'); window.neonSpawnConfetti(0)});
+      high.addEventListener('click', ()=>{setIntensity('high'); low.setAttribute('aria-pressed','false'); high.setAttribute('aria-pressed','true'); window.neonSpawnConfetti(0)});
+
+      // initial
+      setIntensity('high');
+
+      function glowPulse(on){const card = document.querySelector('.card'); if(on){card.style.transition='box-shadow 300ms ease'; card.style.boxShadow='0 10px 120px rgba(155,89,255,0.18)'; setTimeout(()=>card.style.boxShadow='0 10px 40px rgba(0,0,0,0.6)',1500);} else {card.style.boxShadow='0 10px 40px rgba(0,0,0,0.6)'}}
+
+      // accessibility: keyboard enter triggers when focused
+      document.querySelectorAll('button').forEach(b=>{b.addEventListener('keyup', (e)=>{ if(e.key==='Enter' || e.key===' ') b.click(); })});
+    })();
+
+    /* tiny focus styling enhancement for keyboard users */
+    (function(){document.addEventListener('keydown', (e)=>{ if(e.key==='Tab'){document.documentElement.style.setProperty('--focus-outline','3px solid rgba(0,229,255,0.12)')}});})();
+  </script>
+</body>
+</html>
